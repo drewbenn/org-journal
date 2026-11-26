@@ -146,7 +146,7 @@ From branch \"emacs-26\", added for compatibility.
   "What type of journal file to emulate, despite writing a different format.
 
 This lets you, for example, store your journal as a yearly file but only display
-one week at a time. This value needs to be shorter than org-journal-file-type;
+one week at a time. This value needs to be shorter than `org-journal-file-type';
 if nil, the feature is disabled."
   :type '(choice
           (const :tag "Disabled" nil)
@@ -1621,7 +1621,7 @@ If PREV is non-nil move backward in time instead of forward."
 (defun org-journal-next-display-type (&optional repeat)
   "Go to the next journal display (e.g. next week or month).
 
-With prefix, move multiple journal display periods."
+With prefix, move REPEAT number of journal display periods."
   (interactive "P")
   (org-journal--next-display-type repeat))
 
@@ -1629,7 +1629,7 @@ With prefix, move multiple journal display periods."
 (defun org-journal-previous-display-type (&optional repeat)
   "Go to the previous journal display (e.g. prev week or month).
 
-With prefix, move multiple journal display periods."
+With prefix, move REPEAT number of journal display periods."
   (interactive "P")
   (org-journal--next-display-type repeat t)
   ;; after narrowing, go to the start of the last day in this display period
