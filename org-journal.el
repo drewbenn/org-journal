@@ -1613,9 +1613,12 @@ If PREV is non-nil move backward in time instead of forward."
     (if (and (org-journal--display-dates-equalp true-start-date start-date)
              (equal (gethash true-start-date org-journal--dates) (gethash start-date org-journal--dates)))
         ;; if we never moved display periods or files, we were already at the end
-        (message (concat "No journal display unit " (if prev "before" "after") " this one"))
+        (progn
+          (message (concat "No journal display unit " (if prev "before" "after") " this one"))
+          nil) ;; let our caller know we didn't move
       (switch-to-buffer (find-file-noselect (car (gethash start-date org-journal--dates))))
-      (org-journal--narrow-to-display-selection start-date))))
+      (org-journal--narrow-to-display-selection start-date)
+      t)))
 
 ;;;###autoload
 (defun org-journal-next-display-type (&optional repeat)
@@ -1631,12 +1634,12 @@ With prefix, move REPEAT number of journal display periods."
 
 With prefix, move REPEAT number of journal display periods."
   (interactive "P")
-  (org-journal--next-display-type repeat t)
-  ;; after narrowing, go to the start of the last day in this display period
-  (goto-char (point-max))
-  (let ((date-level (org-journal--time-entry-level)))
-    (when date-level
-      (while (<= date-level (org-up-heading-safe))))))
+  (when (org-journal--next-display-type repeat t)
+    ;; after narrowing, go to the start of the last day in this display period
+    (goto-char (point-max))
+    (let ((date-level (org-journal--time-entry-level)))
+      (when date-level
+        (while (<= date-level (org-up-heading-safe)))))))
 
 
 ;;; Journal search facilities
@@ -2122,7 +2125,7 @@ enabling encryption by default."
 (defun org-journal--display-dates-equalp (day1 day2)
   "DAY1 and DAY2 are within the same `org-journal-display-type`."
   (pcase org-journal-display-type
-    (`daily (= day1 day2))
+    (`daily (equal day1 day2))
     (`weekly
      (let ((week-adjust (% org-journal-start-on-weekday 7))
            (date1 (calendar-absolute-from-gregorian day1))
