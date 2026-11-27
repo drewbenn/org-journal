@@ -41,28 +41,14 @@ Implement this function for e.g. `message' by using a `let', like:
 
 ;;; Unit Tests start here
 (ert-deftest org-journal-display-types--display-dates-equalp ()
-  "TODO
+  "Test internal function for proper behavior.
 
 \"daily\" tests that all 3 values are exactly the same. Show that,
 including that invalid days that might be equivalent still return nil.
 
-\"weekly\" is interesting and gets its own test function.
-
- one: not just because day, month and year
-must be mapped onto a week but also because the start day of the week is
-variable, as set by `org-journal-start-on-weekday'. So create tests
-using this sample calendar, testing for all the allowed start days
-1-7 (others would be accepted but are converted using `(% 7)' so we
-don't need to exhaustively test all possible values):
-
-       May 2026
- Su Mo Tu We Th Fr Sa
-                 1  2
-  3  4  5  6  7  8  9
- 10 11 12 13 14 15 16
- 17 18 19 20 21 22 23
- 24 25 26 27 28 29 30
- 31
+\"weekly\" is interesting because the date must be converted and is also
+affected by `org-journal-start-on-weekday', so some simple tests are
+performed here but more-exhaustive testing needs its own function.
 
 \"monthly\" tests that month and year are exactly the same. Show that,
 including that the day value is always ignored.
@@ -71,6 +57,7 @@ including that the day value is always ignored.
 that other values are always ignored."
   (org-journal-test-macro
       (let ((test-case-count 0)
+            (org-journal-start-on-weekday 1)
             (org-journal-debug-state nil) ;; set to t for failure hints
             ;;       name type    day1         day2        expected
             (tests '((d1 daily   ( 5  7 2026) ( 5  7 2026) t)
@@ -79,6 +66,14 @@ that other values are always ignored."
                      (d4 daily   ( 5  7 2026) ( 5  8 2026) nil)
                      (d5 daily   ( 5  7 2026) ( 5  7 2025) nil)
                      (d6 daily   ( 3 32 2026) ( 4  1 2026) nil)
+                     ;; weekly tests
+                     (w1 weekly  ( 5  7 2026) ( 5  7 2026) t)
+                     (w2 weekly  ( 5  7 2026) ( 5  4 2026) t)
+                     (w3 weekly  ( 5  7 2026) ( 5  3 2026) nil)
+                     (w4 weekly  ( 5  7 2026) ( 5 11 2026) nil)
+                     (w5 weekly  ( 5  7 2026) ( 5 10 2026) t)
+                     (w6 weekly  ( 5  7 2026) ( 5  7 2025) nil)
+                     (w7 weekly  ( 5  4 2026) ( 5 10 2026) t)
                      ;; monthly tests
                      (m1 monthly ( 5  1 2026) ( 5 31 2026) t)
                      (m2 monthly ( 5 -1 2026) ( 5 99 2026) t)
@@ -97,10 +92,10 @@ that other values are always ignored."
                      (n2 t       ( 5  7 2026) ( 5  7 2026) nil)
                      (n3 other   ( 5  7 2026) ( 5  7 2026) nil))))
         (dolist (tc tests)
+          (org-journal-debug-msg (format "Starting test %s:" (nth 0 tc)))
           (let ((org-journal-display-type (nth 1 tc))
                 ret1 ret2)
-            (org-journal-debug-msg (format "Starting test %s:" (nth 0 tc)))
-            ;; try both orders
+            ;; try both orders (shouldn't matter, but easy to check)
             (setq ret1 (org-journal--display-dates-equalp (nth 2 tc) (nth 3 tc)))
             (setq ret2 (org-journal--display-dates-equalp (nth 3 tc) (nth 2 tc)))
             (should (equal (nth 4 tc) ret1))
@@ -108,10 +103,10 @@ that other values are always ignored."
           (setq test-case-count (1+ test-case-count)))
         (if (> test-case-count 1)
             (message "                  Finished %d test cases:" test-case-count)))))
-        
+
 
 (ert-deftest org-journal-display-types--display-dates-equalp--weekly ()
-  "TODO
+  "TODO: need to create this.
 
 \"weekly\" is interesting: not just because day, month and year
 must be mapped onto a week but also because the start day of the week is
@@ -134,16 +129,34 @@ don't need to exhaustively test all possible values):
   t)
 
 (ert-deftest org-journal-display-types--display-dates-equalp--invalid-weekday ()
-  "Special test with invalid `org-journal-start-on-weekday'."
+  "Special test with invalid values.
+
+Tries to force errors in:
+- convert input day to a calendar date.
+- mod of `org-journal-start-on-weekday."
   (let ((org-journal-start-on-weekday nil)
         (org-journal-display-type 'weekly)
         (day '(5 7 2026))
         (org-journal-start-on-weekday 1)
         (test-case-count 0)
-        (tests '(nil 
-                "string"
-                 (lambda () (interactive) t))))
-    (dolist (tc tests)
+        (org-journal-debug-state nil) ;; set to t for failure hints
+        (tests-day '(nil
+                     "string"
+                     (lambda () (interactive) t)
+                     0
+                     1
+                     (current-time)))
+        (tests-display-type '(nil
+                              "string"
+                              (lambda () (interactive) t)
+                              (current-time))))
+    (dolist (tc tests-day)
+      (org-journal-debug-msg (format "Starting test for day %s:" tc))
+      (should-error (org-journal--display-dates-equalp tc tc))
+      (should-error (org-journal--display-dates-equalp tc day))
+      (setq test-case-count (1+ test-case-count)))
+    (dolist (tc tests-display-type)
+      (org-journal-debug-msg (format "Starting test for start-on-weekday %s:" tc))
       (setq org-journal-start-on-weekday tc)
       (should-error (org-journal--display-dates-equalp day day))
       (setq test-case-count (1+ test-case-count)))
