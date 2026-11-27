@@ -1626,7 +1626,8 @@ If PREV is non-nil move backward in time instead of forward."
 
 With prefix, move REPEAT number of journal display periods."
   (interactive "P")
-  (org-journal--next-display-type repeat))
+  (when (org-journal--next-display-type repeat)
+    (goto-char (point-min))))
 
 ;;;###autoload
 (defun org-journal-previous-display-type (&optional repeat)
