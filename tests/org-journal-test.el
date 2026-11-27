@@ -394,3 +394,6 @@
                        ;; (format-time-string "   SCHEDULED: <%F %a>\n" )
                        "** TODO Task 2\n"
                        scheduled-string)))))))
+
+;; list other test files to run here:
+(require 'org-journal-display-type-test)

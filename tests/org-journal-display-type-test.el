@@ -1,12 +1,12 @@
 ;; -*- lexical-binding: nil -*-
 
-(load "org-journal-test.el")                ;; TODO: right way to do this? This is just to get the various macros
-(setq ert-batch-backtrace-right-margin 170) ;; TODO: keep this?
 
 ;; Global variables for debugging tests.
 (setq org-journal-debug-state nil)
 (defun org-journal-debug-msg (msg)
   (if org-journal-debug-state (message "%s" msg)))
+;(setq ert-batch-backtrace-right-margin 170) ;; wider backtraces
+
 
 ;; Implement `expect' using global variables and a replacement for the
 ;; function `message'.
@@ -194,3 +194,5 @@ Empty test cases need to be covered by a different function."
 ;; TODO: tests for weekly, monthly files
 ;; TODO: tests for (org-journal--display-dates-equalp)
 ;; TODO: add tests for narrowing with different values for `org-journal-start-on-weekday'
+
+(provide 'org-journal-display-type-test)

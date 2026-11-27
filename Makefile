@@ -18,3 +18,6 @@ gen-autoloads:
 
 test:
 	$(EASK) test ert ./tests/*.el
+
+cli-test:
+	$(BATCH) -L tests --load=org-journal-test --eval='(ert-run-tests-batch-and-exit)'
