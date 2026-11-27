@@ -1,8 +1,13 @@
 ;; -*- lexical-binding: nil -*-
 
+;; This file should be required by org-journal-display-test.el, which
+;; provides `org-journal-test-macro' and `org-journal-dir-test'.
+
+
+;;; Helper functions and variables for Unit Tests in this file -- TODO: move to the other file?
 
 ;; Global variables for debugging tests.
-(setq org-journal-debug-state nil)
+(setq org-journal-debug-state nil) ;; TODO: rename?
 (defun org-journal-debug-msg (msg)
   (if org-journal-debug-state (message "%s" msg)))
 ;(setq ert-batch-backtrace-right-margin 170) ;; wider backtraces
@@ -15,7 +20,7 @@
 (defun org-journal-test--message--expect (&rest msg)
   "Expect MSG and increment `org-journal-test--message-count'.
 
-This is a lazy implementation of \"expect\" functionality.
+This is a simple implementation of \"expect\" functionality.
 
 Before it can be called, be sure to set `org-journal-test--message-msg'
 to the string you expect to be sent to `message'.
@@ -31,6 +36,120 @@ Implement this function for e.g. `message' by using a `let', like:
   (should (= 1 org-journal-test--message-count)))"
   (setq org-journal-test--message-count (1+ org-journal-test--message-count))
   (should (string-equal org-journal-test--message-msg (car msg))))
+
+
+
+;;; Unit Tests start here
+(ert-deftest org-journal-display-types--display-dates-equalp ()
+  "TODO
+
+\"daily\" tests that all 3 values are exactly the same. Show that,
+including that invalid days that might be equivalent still return nil.
+
+\"weekly\" is interesting and gets its own test function.
+
+ one: not just because day, month and year
+must be mapped onto a week but also because the start day of the week is
+variable, as set by `org-journal-start-on-weekday'. So create tests
+using this sample calendar, testing for all the allowed start days
+1-7 (others would be accepted but are converted using `(% 7)' so we
+don't need to exhaustively test all possible values):
+
+       May 2026
+ Su Mo Tu We Th Fr Sa
+                 1  2
+  3  4  5  6  7  8  9
+ 10 11 12 13 14 15 16
+ 17 18 19 20 21 22 23
+ 24 25 26 27 28 29 30
+ 31
+
+\"monthly\" tests that month and year are exactly the same. Show that,
+including that the day value is always ignored.
+
+\"yearly\" simply tests that the year is the same. Show that, including
+that other values are always ignored."
+  (org-journal-test-macro
+      (let ((test-case-count 0)
+            (org-journal-debug-state nil) ;; set to t for failure hints
+            ;;       name type    day1         day2        expected
+            (tests '((d1 daily   ( 5  7 2026) ( 5  7 2026) t)
+                     (d2 daily   ( 2 30 2026) ( 2 30 2026) t)
+                     (d3 daily   ( 2 28 2026) ( 2 29 2026) nil)
+                     (d4 daily   ( 5  7 2026) ( 5  8 2026) nil)
+                     (d5 daily   ( 5  7 2026) ( 5  7 2025) nil)
+                     (d6 daily   ( 3 32 2026) ( 4  1 2026) nil)
+                     ;; monthly tests
+                     (m1 monthly ( 5  1 2026) ( 5 31 2026) t)
+                     (m2 monthly ( 5 -1 2026) ( 5 99 2026) t)
+                     (m3 monthly ( 5  7 2026) ( 6  7 2026) nil)
+                     (m4 monthly ( 5  7 2026) ( 5  7 2025) nil)
+                     (m5 monthly ( 5  7 2026) ( 4  7 2026) nil)
+                     (m6 monthly ( 5 32 2026) ( 6  1 2026) nil)
+                     ;; yearly tests
+                     (y1 yearly  ( 1  1 2026) (12 31 2026) t)
+                     (y2 yearly  (12 32 2025) ( 1  1 2026) nil)
+                     (y3 yearly  ( 5  7 2026) ( 5  7 2025) nil)
+                     (y4 yearly  ( 5  7 2026) ( 5  7 2026) t)
+                     (y5 yearly  (12 31 2025) ( 1  0 2026) nil)
+                     ;; invalid display-types
+                     (n1 nil     ( 5  7 2026) ( 5  7 2026) nil)
+                     (n2 t       ( 5  7 2026) ( 5  7 2026) nil)
+                     (n3 other   ( 5  7 2026) ( 5  7 2026) nil))))
+        (dolist (tc tests)
+          (let ((org-journal-display-type (nth 1 tc))
+                ret1 ret2)
+            (org-journal-debug-msg (format "Starting test %s:" (nth 0 tc)))
+            ;; try both orders
+            (setq ret1 (org-journal--display-dates-equalp (nth 2 tc) (nth 3 tc)))
+            (setq ret2 (org-journal--display-dates-equalp (nth 3 tc) (nth 2 tc)))
+            (should (equal (nth 4 tc) ret1))
+            (should (equal (nth 4 tc) ret2)))
+          (setq test-case-count (1+ test-case-count)))
+        (if (> test-case-count 1)
+            (message "                  Finished %d test cases:" test-case-count)))))
+        
+
+(ert-deftest org-journal-display-types--display-dates-equalp--weekly ()
+  "TODO
+
+\"weekly\" is interesting: not just because day, month and year
+must be mapped onto a week but also because the start day of the week is
+variable, as set by `org-journal-start-on-weekday'. So create tests
+using this sample calendar, testing for all the allowed start days
+1-7 (others would be accepted but are converted using `(% 7)' so we
+don't need to exhaustively test all possible values):
+
+       May 2026
+ Su Mo Tu We Th Fr Sa
+                 1  2
+  3  4  5  6  7  8  9
+ 10 11 12 13 14 15 16
+ 17 18 19 20 21 22 23
+ 24 25 26 27 28 29 30
+ 31
+
+
+"
+  t)
+
+(ert-deftest org-journal-display-types--display-dates-equalp--invalid-weekday ()
+  "Special test with invalid `org-journal-start-on-weekday'."
+  (let ((org-journal-start-on-weekday nil)
+        (org-journal-display-type 'weekly)
+        (day '(5 7 2026))
+        (org-journal-start-on-weekday 1)
+        (test-case-count 0)
+        (tests '(nil 
+                "string"
+                 (lambda () (interactive) t))))
+    (dolist (tc tests)
+      (setq org-journal-start-on-weekday tc)
+      (should-error (org-journal--display-dates-equalp day day))
+      (setq test-case-count (1+ test-case-count)))
+    (if (> test-case-count 1)
+        (message "                  Finished %d test cases:" test-case-count))))
+
 
 (ert-deftest org-journal-display-types--yearly-file--test ()
   "Provide the test cases listed below.
@@ -71,7 +190,7 @@ Implement this function for e.g. `message' by using a `let', like:
 | into next file         |  n/a |  n/a  |  n/a |       | wyr6 |  n/a  |
 |------------------------+------+-------+------+-------+------+-------|
   * starred tests won't actually move and thus won't narrow.
-Empty test cases need to be covered by a different function."
+Empty test cases need to be covered by a different function. TODO: add them!"
   (org-journal-test-macro
       (let ((org-journal-file-type 'yearly)
             (org-journal-file-format "%Y")
@@ -151,7 +270,7 @@ Empty test cases need to be covered by a different function."
          (file-name-as-directory org-journal-dir-test) nil nil t)
 
         (dolist (tc tests) ;; run each test case in sequence
-          (org-journal-debug-msg (format "Starting test %s." (nth 0 tc)))
+          (org-journal-debug-msg (format "Starting test %s:" (nth 0 tc)))
           (when (nth 1 tc) ;; skip a test case by putting nil 2nd
 
             ;; initialize per-test case variables and go to start point
@@ -190,9 +309,5 @@ Empty test cases need to be covered by a different function."
         (if (> test-case-count 1)
             (message "                  Finished %d test cases:" test-case-count)))))
 
-
-;; TODO: tests for weekly, monthly files
-;; TODO: tests for (org-journal--display-dates-equalp)
-;; TODO: add tests for narrowing with different values for `org-journal-start-on-weekday'
 
 (provide 'org-journal-display-type-test)
