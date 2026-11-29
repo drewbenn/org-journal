@@ -86,7 +86,8 @@
 (def-edebug-spec org-journal-test-macro (body))
 
 ;; Easy way to enable/disable debugging of test cases inside loops.
-(setq org-journal-test--debug-state nil) ;; TODO: defcustom?
+(defcustom org-journal-test--debug-state nil
+  "Enable output from `org-journal-test--debug-msg' when t.")
 (defun org-journal-test--debug-msg (msg)
   "Print MSG when `org-journal-test--debug-state' enabled.
 
@@ -98,27 +99,30 @@ instead of commenting out tests."
 
 ;; Implement `expect' using global variables and a replacement for the
 ;; function `message'.
-(defcustom org-journal-test--expect-message-count 0 "TODO")
-(defcustom org-journal-test--expect-message-msg "" "TODO")
-(defun org-journal-test--expect-message (&rest msg)
-  "Expect MSG and increment `org-journal-test--message-count'.
+(defcustom org-journal-test--expect-count 0
+  "Number of times `org-journal-test--expect' was called.")
+(defcustom org-journal-test--expect-msg ""
+  "What arguments `org-journal-test--expect' will expect.")
+(defun org-journal-test--expect (&rest msg)
+  "Expect MSG and increment `org-journal-test--expect-count'.
 
 This is a simple implementation of \"expect\" functionality.
 
-Implement this function for e.g. `message' by using a `let', like:
-(cl-letf (((symbol-function 'message) 'org-journal-test--message-expect))
-  (setq org-journal-test--message-msg \"Expected message string\")
+Implement this expect functionality for e.g. `message' like:
+(cl-letf (((symbol-function 'message) 'org-journal-test--expect))
+  (setq org-journal-test--expect-msg \"Expected message string\")
   (function-under-test-that-calls-message)
-  (should (= 1 org-journal-test--message-count)))
+  (should (= 1 org-journal-test--expect-count)))
 
-Before it can be called, be sure to set `org-journal-test--message-msg'
-to the string you expect to be sent to `message'.
+Before it can be called, be sure to set `org-journal-test--expect-msg'
+to the string you expect to be sent to `message', and reset
+`org-journal-test--expect-count' to `0'.
 
 After it has been called, you can use `should' with the variable
-`org-journal-test--message-count' to see how many times this function
-was called."
-  (setq org-journal-test--expect-message-count (1+ org-journal-test--expect-message-count))
-  (should (string-equal org-journal-test--expect-message-msg (car msg))))
+`org-journal-test--expect-count' to see how many times this function was
+actually called by the function under test."
+  (setq org-journal-test--expect-count (1+ org-journal-test--expect-count))
+  (should (string-equal org-journal-test--expect-msg (car msg))))
 
 
 ;;; Unit Tests
@@ -433,4 +437,4 @@ was called."
                        scheduled-string)))))))
 
 ;; list other test files to run here:
-(require 'org-journal-display-type-test)
+(require 'org-journal-test-display-type)

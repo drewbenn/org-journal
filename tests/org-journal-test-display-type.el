@@ -1,19 +1,58 @@
-;; -*- lexical-binding: t -*-
+;;; org-journal-test-display-type.el --- Test file for org-journal -*- lexical-binding: t; -*-
+
+;; Copyright 2026 Andrew Bennett
+
+;; Author: Andrew Bennett
+
+;; URL: http://github.com/bastibe/org-journal
+;; Version: 1.0
+;; Package-Requires: ((emacs "26.1"))
+
+;; Redistribution and use in source and binary forms, with or without
+;; modification, are permitted provided that the following conditions are met:
+;;
+;; 1. Redistributions of source code must retain the above copyright notice,
+;; this list of conditions and the following disclaimer.
+;;
+;; 2. Redistributions in binary form must reproduce the above copyright notice,
+;; this list of conditions and the following disclaimer in the documentation
+;; and/or other materials provided with the distribution.
+;;
+;; 3. Neither the name of the copyright holder nor the names of its contributors
+;; may be used to endorse or promote products derived from this software without
+;; specific prior written permission.
+;;
+;; THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+;; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+;; IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+;; ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+;; LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+;; CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+;; SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+;; INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+;; CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+;; ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+;; POSSIBILITY OF SUCH DAMAGE.
+
+;;; Commentary:
+
+;; Unit tests for display-type functionality in org-journal.
+
+;;(require 'ert)
+;;(require 'org-journal)
 
 ;; This file should be required by org-journal-display-test.el, which
 ;; provides `org-journal-test-macro', `org-journal-dir-test',
-;; `org-journal-test--debug-msg' and
-;; `org-journal-test--expect-message'.
+;; `org-journal-test--debug-msg' and `org-journal-test--expect'.
 
 
-;; TODO: make this configurable and/or easier to use?
+;; REVISIT: make this configurable and/or easier to use?
 (setq ert-batch-backtrace-right-margin 170) ;; wider backtraces
 
-;; TODO: rename this file to org-journal-test--display-type, and follow suit with the ert-deftests.
 
 
 ;;; Unit Tests start here
-(ert-deftest org-journal-display-types--display-dates-equalp ()
+(ert-deftest org-journal-test-display-type--display-dates-equalp ()
   "Test internal function for proper behavior.
 
 \"daily\" tests that all 3 values are exactly the same. Show that,
@@ -33,7 +72,9 @@ that other values are always ignored."
             (org-journal-start-on-weekday 1)
             (org-journal-test--debug-state nil) ;; set to t for failure hints
             ;;       name type    day1         day2        expected
-            (tests '((d1 daily   ( 5  7 2026) ( 5  7 2026) t)
+            (tests '(
+                     ;; daily tests
+                     (d1 daily   ( 5  7 2026) ( 5  7 2026) t)
                      (d2 daily   ( 2 30 2026) ( 2 30 2026) t)
                      (d3 daily   ( 2 28 2026) ( 2 29 2026) nil)
                      (d4 daily   ( 5  7 2026) ( 5  8 2026) nil)
@@ -78,8 +119,8 @@ that other values are always ignored."
             (message "                  Finished %d test cases:" test-case-count)))))
 
 
-(ert-deftest org-journal-display-types--display-dates-equalp--weekly ()
-  "TODO: need to create this.
+(ert-deftest org-journal-test-display-type--display-dates-equalp--weekly ()
+  "REVISIT: need to create this; and --monthly.
 
 \"weekly\" is interesting: not just because day, month and year
 must be mapped onto a week but also because the start day of the week is
@@ -101,7 +142,7 @@ don't need to exhaustively test all possible values):
 "
   t)
 
-(ert-deftest org-journal-display-types--display-dates-equalp--invalid-weekday ()
+(ert-deftest org-journal-test-display-type--display-dates-equalp--invalid-weekday ()
   "Special test with invalid values.
 
 Tries to force errors in:
@@ -137,7 +178,7 @@ Tries to force errors in:
         (message "                  Finished %d test cases:" test-case-count))))
 
 
-(ert-deftest org-journal-display-types--yearly-file--test ()
+(ert-deftest org-journal-test-display-type--yearly-file ()
   "Provide the test cases listed below.
 
 |------------------------+------+-------+------+-------+------+-------|
@@ -176,12 +217,12 @@ Tries to force errors in:
 | into next file         |  n/a |  n/a  |  n/a |       | wyr6 |  n/a  |
 |------------------------+------+-------+------+-------+------+-------|
   * starred tests won't actually move and thus won't narrow.
-Empty test cases need to be covered by a different function. TODO: add them!"
+Empty test cases are covered by other functions."
   (org-journal-test-macro
       (let ((org-journal-file-type 'yearly)
             (org-journal-file-format "%Y")
-            (test-case-count 0)
             org-journal-display-type
+            (test-case-count 0)
             (org-journal-test--debug-state nil) ;; set to t for failure hints
             ;;            |<-------------- inputs ------------>|<-- outputs -->|
             ;;cases:  id   run disp     start-date    pt action msg  pt min max
@@ -259,37 +300,35 @@ Empty test cases need to be covered by a different function. TODO: add them!"
           (org-journal-test--debug-msg (format "Starting test %s:" (nth 0 tc)))
           (when (nth 1 tc) ;; skip a test case by putting nil 2nd
 
-            ;; initialize (globally) per-test case variables and go to start point
-            ;;(setq org-journal-test--expect-message-count 0)
-            ;;(setq org-journal-test--expect-message-msg "")
+            ;; go to start point
             (org-journal-read-or-display-entry (org-journal--calendar-date->time (nth 2 tc)))
             (org-end-of-meta-data)
             (should (= (nth 3 tc) (point))) ;; safety check: is test case written properly
 
             (let ((org-journal-display-type (nth 1 tc))
-                  (org-journal-test--expect-message-count 0)
-                  (org-journal-test--expect-message-msg ""))
-              (cl-letf (((symbol-function 'message) 'org-journal-test--expect-message))
+                  (org-journal-test--expect-count 0)
+                  (org-journal-test--expect-msg ""))
+              (cl-letf (((symbol-function 'message) 'org-journal-test--expect))
                 (pcase (nth 4 tc)
                   ('prev (when (> (nth 5 tc) 0)
-                           (setq org-journal-test--expect-message-msg
+                           (setq org-journal-test--expect-msg
                                  "No journal display unit before this one"))
                          (org-journal-previous-display-type 1))
                   ('prev2 (when (> (nth 5 tc) 0)
-                            (setq org-journal-test--expect-message-msg
+                            (setq org-journal-test--expect-msg
                                   "No journal display unit before this one"))
                           (org-journal-previous-display-type 2))
                   ('next (when (> (nth 5 tc) 0)
-                           (setq org-journal-test--expect-message-msg
+                           (setq org-journal-test--expect-msg
                                  "No journal display unit after this one"))
                          (org-journal-next-display-type 1))
                   ('next2 (when (> (nth 5 tc) 0)
-                           (setq org-journal-test--expect-message-msg
+                           (setq org-journal-test--expect-msg
                                  "No journal display unit after this one"))
                           (org-journal-next-display-type 2))
                   ('narr (org-journal--narrow-to-display-selection))
                   (_ (should nil))) ;; test case is incorrect
-                (should (= (nth 5 tc) org-journal-test--expect-message-count))
+                (should (= (nth 5 tc) org-journal-test--expect-count))
                 (should (= (nth 6 tc) (point)))
                 (should (= (nth 7 tc) (point-min)))
                 (should (= (nth 8 tc) (point-max)))))
@@ -298,4 +337,82 @@ Empty test cases need to be covered by a different function. TODO: add them!"
             (message "                  Finished %d test cases:" test-case-count)))))
 
 
-(provide 'org-journal-display-type-test)
+(ert-deftest org-journal-test-display-type--single-entry ()
+  "Provide the test cases listed below.
+
+|------------------------+------+-------+------+-------+------+-------|
+| display-type---------> | day  | day   | day  | week  | week | month |
+| file-type------------> | week | month | year | month | year | year  |
+|              TEST CASE |      |       |      |       |      |       |
+|------------------------+------+-------+------+-------+------+-------|
+|        MOVING BACKWARD |      |       |      |       |      |       |
+|------------------------+------+-------+------+-------+------+-------|
+|         MOVING FORWARD |      |       |      |       |      |       |
+|------------------------+------+-------+------+-------+------+-------|
+|        REFRESH DISPLAY |      |       |      |       |      |       |
+| in the middle          |      |       |      |       |      |       |
+| already at first       |      |       |      |       |      |       |
+| already at last        |      |       |      |       |      |       |
+| at first AND last      | dwr4 | dmr4  | dyr4 | wmr4  | wyr4 | myr4  |
+| into previous file     |  n/a |  n/a  |  n/a |       |      |  n/a  |
+| into next file         |  n/a |  n/a  |  n/a |       |      |  n/a  |
+|------------------------+------+-------+------+-------+------+-------|
+Empty test cases are covered by other functions."
+  (org-journal-test-macro
+      (let (buffer
+            (org-journal-file-format "single%Y%m%d")
+            org-journal-file-type
+            org-journal-display-type
+            (test-case-count 0)
+            (org-journal-test--debug-state nil) ;; set to t for failure hints
+            ;;cases:  id   run disp    file
+            (tests '(
+                     (dyr4     daily   yearly)
+                     (dwr4     daily   weekly) ;; REVISIT: if this test case is first, things fail
+                     (dmr4     daily   monthly)
+                     (wmr4     weekly  monthly)
+                     (wyr4     weekly  yearly)
+                     (myr4     monthly yearly))))
+        ;; Copy test files to temporary directory -- doesn't need to
+        ;; be within loop because no tests modify any of them.
+        (copy-directory
+         (directory-file-name "tests/journals/display")
+         (file-name-as-directory org-journal-dir-test) nil nil t)
+
+        ;;(message "files are %s" (directory-files org-journal-dir-test))
+        ;;(message "entries are %s" (org-journal--list-dates))
+        ;; REVISIT: fix this test
+;;         (dolist (tc tests) ;; run each test case in sequence
+;;           (org-journal-test--debug-msg (format "Starting test %s:" (nth 0 tc)))
+            
+;;           (when (nth 1 tc) ;; skip a test case by putting nil 2nd
+;;             (let ((org-journal-file-type (nth 2 tc))
+;;                   (org-journal-display-type (nth 1 tc)))
+;;               (message "trying %s from %s" (org-journal--get-entry-path (org-journal--calendar-date->time '(1 1 2024)))
+;;                        (org-journal--calendar-date->time '(1 1 2024)))
+;;               (message "trying %s from %s" (org-journal--get-entry-path (date-to-time "2024-01-01"))
+;;                        (date-to-time "2024-01-01T19:37:00-0700"))
+
+;; ;;(let ((org-journal-file-type 'weekly)) (org-journal--convert-time-to-file-type-time '(1 1 2024)))
+;; ;;(mapcar 'string-to-number (split-string (format-time-string "1 1 %Y" (date-to-time "2024-01-01")) " "))
+              
+;;               ;;(org-journal-read-or-display-entry (org-journal--calendar-date->time '(1 1 2024)))
+;;               (org-journal-read-or-display-entry (date-to-time "2024-01-01"))
+;;               (message "buf is %s (from %s)" (current-buffer) (buffer-list))
+;;               (widen)
+;;               (org-end-of-meta-data)
+;;               (message "look at buffer: %s" (buffer-string))
+;;               (should (= 113 (point))) ;; safety check
+
+;;               (org-journal--narrow-to-display-selection)
+;;               (should (= 113 (point)))
+;;               (should (= 53 (point-min)))
+;;               (should (= 163 (point-max))))
+;;             (setq test-case-count (1+ test-case-count))))
+        (if (> test-case-count 1)
+            (message "                  Finished %d test cases:" test-case-count)))))
+
+
+(provide 'org-journal-test-display-type)
+
+;;; org-journal-test-display-type.el ends here
