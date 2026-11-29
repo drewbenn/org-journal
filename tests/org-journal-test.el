@@ -85,6 +85,43 @@
      (delete-file (concat org-journal-dir-test "-link"))))
 (def-edebug-spec org-journal-test-macro (body))
 
+;; Easy way to enable/disable debugging of test cases inside loops.
+(setq org-journal-test--debug-state nil) ;; TODO: defcustom?
+(defun org-journal-test--debug-msg (msg)
+  "Print MSG when `org-journal-test--debug-state' enabled.
+
+Easy way to enable/disable debugging of test cases, especially when
+running inside loops. Simply `let' `org-journal-test--debug-state' to t,
+instead of commenting out tests."
+  (if org-journal-test--debug-state (message "%s" msg)))
+;(setq ert-batch-backtrace-right-margin 170) ;; wider backtraces
+
+;; Implement `expect' using global variables and a replacement for the
+;; function `message'.
+(defcustom org-journal-test--expect-message-count 0 "TODO")
+(defcustom org-journal-test--expect-message-msg "" "TODO")
+(defun org-journal-test--expect-message (&rest msg)
+  "Expect MSG and increment `org-journal-test--message-count'.
+
+This is a simple implementation of \"expect\" functionality.
+
+Implement this function for e.g. `message' by using a `let', like:
+(cl-letf (((symbol-function 'message) 'org-journal-test--message-expect))
+  (setq org-journal-test--message-msg \"Expected message string\")
+  (function-under-test-that-calls-message)
+  (should (= 1 org-journal-test--message-count)))
+
+Before it can be called, be sure to set `org-journal-test--message-msg'
+to the string you expect to be sent to `message'.
+
+After it has been called, you can use `should' with the variable
+`org-journal-test--message-count' to see how many times this function
+was called."
+  (setq org-journal-test--expect-message-count (1+ org-journal-test--expect-message-count))
+  (should (string-equal org-journal-test--expect-message-msg (car msg))))
+
+
+;;; Unit Tests
 (ert-deftest org-journal-calendar-date-from-file-test ()
   "Should return a list with day/month/year"
   (org-journal-test-macro

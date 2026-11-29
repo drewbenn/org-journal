@@ -1,42 +1,15 @@
-;; -*- lexical-binding: nil -*-
+;; -*- lexical-binding: t -*-
 
 ;; This file should be required by org-journal-display-test.el, which
-;; provides `org-journal-test-macro' and `org-journal-dir-test'.
+;; provides `org-journal-test-macro', `org-journal-dir-test',
+;; `org-journal-test--debug-msg' and
+;; `org-journal-test--expect-message'.
 
 
-;;; Helper functions and variables for Unit Tests in this file -- TODO: move to the other file?
+;; TODO: make this configurable and/or easier to use?
+(setq ert-batch-backtrace-right-margin 170) ;; wider backtraces
 
-;; Global variables for debugging tests.
-(setq org-journal-debug-state nil) ;; TODO: rename?
-(defun org-journal-debug-msg (msg)
-  (if org-journal-debug-state (message "%s" msg)))
-;(setq ert-batch-backtrace-right-margin 170) ;; wider backtraces
-
-
-;; Implement `expect' using global variables and a replacement for the
-;; function `message'.
-(setq org-journal-test--message-count 0)
-(setq org-journal-test--message-msg "")
-(defun org-journal-test--message--expect (&rest msg)
-  "Expect MSG and increment `org-journal-test--message-count'.
-
-This is a simple implementation of \"expect\" functionality.
-
-Before it can be called, be sure to set `org-journal-test--message-msg'
-to the string you expect to be sent to `message'.
-
-After it has been called, you can use `should' with the variable
-`org-journal-test--message-count' to see how many times this function
-was called.
-
-Implement this function for e.g. `message' by using a `let', like:
-(cl-letf (((symbol-function 'message) 'org-journal-test--message-expect))
-  (setq org-journal-test--message-msg \"Expected message string\")
-  (function-under-test-that-calls-message)
-  (should (= 1 org-journal-test--message-count)))"
-  (setq org-journal-test--message-count (1+ org-journal-test--message-count))
-  (should (string-equal org-journal-test--message-msg (car msg))))
-
+;; TODO: rename this file to org-journal-test--display-type, and follow suit with the ert-deftests.
 
 
 ;;; Unit Tests start here
@@ -58,7 +31,7 @@ that other values are always ignored."
   (org-journal-test-macro
       (let ((test-case-count 0)
             (org-journal-start-on-weekday 1)
-            (org-journal-debug-state nil) ;; set to t for failure hints
+            (org-journal-test--debug-state nil) ;; set to t for failure hints
             ;;       name type    day1         day2        expected
             (tests '((d1 daily   ( 5  7 2026) ( 5  7 2026) t)
                      (d2 daily   ( 2 30 2026) ( 2 30 2026) t)
@@ -92,7 +65,7 @@ that other values are always ignored."
                      (n2 t       ( 5  7 2026) ( 5  7 2026) nil)
                      (n3 other   ( 5  7 2026) ( 5  7 2026) nil))))
         (dolist (tc tests)
-          (org-journal-debug-msg (format "Starting test %s:" (nth 0 tc)))
+          (org-journal-test--debug-msg (format "Starting test %s:" (nth 0 tc)))
           (let ((org-journal-display-type (nth 1 tc))
                 ret1 ret2)
             ;; try both orders (shouldn't matter, but easy to check)
@@ -139,7 +112,7 @@ Tries to force errors in:
         (day '(5 7 2026))
         (org-journal-start-on-weekday 1)
         (test-case-count 0)
-        (org-journal-debug-state nil) ;; set to t for failure hints
+        (org-journal-test--debug-state nil) ;; set to t for failure hints
         (tests-day '(nil
                      "string"
                      (lambda () (interactive) t)
@@ -151,12 +124,12 @@ Tries to force errors in:
                               (lambda () (interactive) t)
                               (current-time))))
     (dolist (tc tests-day)
-      (org-journal-debug-msg (format "Starting test for day %s:" tc))
+      (org-journal-test--debug-msg (format "Starting test for day %s:" tc))
       (should-error (org-journal--display-dates-equalp tc tc))
       (should-error (org-journal--display-dates-equalp tc day))
       (setq test-case-count (1+ test-case-count)))
     (dolist (tc tests-display-type)
-      (org-journal-debug-msg (format "Starting test for start-on-weekday %s:" tc))
+      (org-journal-test--debug-msg (format "Starting test for start-on-weekday %s:" tc))
       (setq org-journal-start-on-weekday tc)
       (should-error (org-journal--display-dates-equalp day day))
       (setq test-case-count (1+ test-case-count)))
@@ -209,7 +182,7 @@ Empty test cases need to be covered by a different function. TODO: add them!"
             (org-journal-file-format "%Y")
             (test-case-count 0)
             org-journal-display-type
-            (org-journal-debug-state nil) ;; set to t for failure hints
+            (org-journal-test--debug-state nil) ;; set to t for failure hints
             ;;            |<-------------- inputs ------------>|<-- outputs -->|
             ;;cases:  id   run disp     start-date    pt action msg  pt min max
             (tests '((dyb1     daily   (01 08 2026)  219  prev   0   80  80 156)
@@ -283,38 +256,40 @@ Empty test cases need to be covered by a different function. TODO: add them!"
          (file-name-as-directory org-journal-dir-test) nil nil t)
 
         (dolist (tc tests) ;; run each test case in sequence
-          (org-journal-debug-msg (format "Starting test %s:" (nth 0 tc)))
+          (org-journal-test--debug-msg (format "Starting test %s:" (nth 0 tc)))
           (when (nth 1 tc) ;; skip a test case by putting nil 2nd
 
-            ;; initialize per-test case variables and go to start point
-            (setq org-journal-test--message-count 0)
-            (setq org-journal-test--message-msg "")
+            ;; initialize (globally) per-test case variables and go to start point
+            ;;(setq org-journal-test--expect-message-count 0)
+            ;;(setq org-journal-test--expect-message-msg "")
             (org-journal-read-or-display-entry (org-journal--calendar-date->time (nth 2 tc)))
             (org-end-of-meta-data)
             (should (= (nth 3 tc) (point))) ;; safety check: is test case written properly
 
-            (let ((org-journal-display-type (nth 1 tc)))
-              (cl-letf (((symbol-function 'message) 'org-journal-test--message--expect))
+            (let ((org-journal-display-type (nth 1 tc))
+                  (org-journal-test--expect-message-count 0)
+                  (org-journal-test--expect-message-msg ""))
+              (cl-letf (((symbol-function 'message) 'org-journal-test--expect-message))
                 (pcase (nth 4 tc)
                   ('prev (when (> (nth 5 tc) 0)
-                           (setq org-journal-test--message-msg
+                           (setq org-journal-test--expect-message-msg
                                  "No journal display unit before this one"))
                          (org-journal-previous-display-type 1))
                   ('prev2 (when (> (nth 5 tc) 0)
-                            (setq org-journal-test--message-msg
+                            (setq org-journal-test--expect-message-msg
                                   "No journal display unit before this one"))
                           (org-journal-previous-display-type 2))
                   ('next (when (> (nth 5 tc) 0)
-                           (setq org-journal-test--message-msg
+                           (setq org-journal-test--expect-message-msg
                                  "No journal display unit after this one"))
                          (org-journal-next-display-type 1))
                   ('next2 (when (> (nth 5 tc) 0)
-                           (setq org-journal-test--message-msg
+                           (setq org-journal-test--expect-message-msg
                                  "No journal display unit after this one"))
-                         (org-journal-next-display-type 2))
+                          (org-journal-next-display-type 2))
                   ('narr (org-journal--narrow-to-display-selection))
                   (_ (should nil))) ;; test case is incorrect
-                (should (= (nth 5 tc) org-journal-test--message-count))
+                (should (= (nth 5 tc) org-journal-test--expect-message-count))
                 (should (= (nth 6 tc) (point)))
                 (should (= (nth 7 tc) (point-min)))
                 (should (= (nth 8 tc) (point-max)))))
