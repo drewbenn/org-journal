@@ -370,9 +370,8 @@ Empty test cases are covered by other functions."
             (test-case-count 0)
             (org-journal-test--debug-state nil) ;; set to t for failure hints
             ;;cases:  id   run disp    file
-            (tests '(
+            (tests '((dwr4     daily   weekly)
                      (dyr4     daily   yearly)
-                     (dwr4     daily   weekly) ;; REVISIT: if this test case is first, things fail: why??
                      (dmr4     daily   monthly)
                      (wmr4     weekly  monthly)
                      (wyr4     weekly  yearly)
@@ -382,37 +381,27 @@ Empty test cases are covered by other functions."
         (copy-directory
          (directory-file-name "tests/journals/display")
          (file-name-as-directory org-journal-dir-test) nil nil t)
-
-        ;;(message "files are %s" (directory-files org-journal-dir-test))
-        ;;(message "entries are %s" (org-journal--list-dates))
-        ;; REVISIT: fix this test
-;;         (dolist (tc tests) ;; run each test case in sequence
-;;           (org-journal-test--debug (format "Starting test %s:" (nth 0 tc)))
+        (dolist (tc tests) ;; run each test case in sequence
+          (org-journal-test--debug (format "Starting test %s:" (nth 0 tc)))
             
-;;           (when (nth 1 tc) ;; skip a test case by putting nil 2nd
-;;             (let ((org-journal-file-type (nth 2 tc))
-;;                   (org-journal-display-type (nth 1 tc)))
-;;               (message "trying %s from %s" (org-journal--get-entry-path (org-journal--calendar-date->time '(1 1 2024)))
-;;                        (org-journal--calendar-date->time '(1 1 2024)))
-;;               (message "trying %s from %s" (org-journal--get-entry-path (date-to-time "2024-01-01"))
-;;                        (date-to-time "2024-01-01T19:37:00-0700"))
+          (when (nth 1 tc) ;; skip a test case by putting nil 2nd
+            (let ((org-journal-file-type (nth 2 tc))
+                  (org-journal-display-type (nth 1 tc)))
+              ;; go to the correct file/buffer
+              (org-journal-read-or-display-entry (date-to-time "2024-01-01"))
+              (should (= 53 (point))) ;; safety check: at beginning of entry
+              (widen) ;; should be able to see entire file now
+              (should (= 1 (point-min)))
+              (org-end-of-meta-data)
+              (should (= 113 (point))) ;; safety check: file is what we expect
 
-;; ;;(let ((org-journal-file-type 'weekly)) (org-journal--convert-time-to-file-type-time '(1 1 2024)))
-;; ;;(mapcar 'string-to-number (split-string (format-time-string "1 1 %Y" (date-to-time "2024-01-01")) " "))
+              (org-journal--narrow-to-display-selection) ;; FUT
               
-;;               ;;(org-journal-read-or-display-entry (org-journal--calendar-date->time '(1 1 2024)))
-;;               (org-journal-read-or-display-entry (date-to-time "2024-01-01"))
-;;               (message "buf is %s (from %s)" (current-buffer) (buffer-list))
-;;               (widen)
-;;               (org-end-of-meta-data)
-;;               (message "look at buffer: %s" (buffer-string))
-;;               (should (= 113 (point))) ;; safety check
-
-;;               (org-journal--narrow-to-display-selection)
-;;               (should (= 113 (point)))
-;;               (should (= 53 (point-min)))
-;;               (should (= 163 (point-max))))
-;;             (setq test-case-count (1+ test-case-count))))
+              (should (= 113 (point))) ;; narrowing doesn't change point
+              (should (= 53 (point-min))) ;; narrowed to beginning of entry
+              (should (= 163 (point-max))) ;; end of buffer, not actually that interesting
+              (kill-buffer)) ;; clean-up so next test case starts fresh
+            (setq test-case-count (1+ test-case-count))))
         (if (> test-case-count 1)
             (message "                  Finished %d test cases:" test-case-count)))))
 

@@ -135,7 +135,9 @@ actually called by the function under test."
 (ert-deftest org-journal-convert-time-to-file-type-time-test ()
   "Testing"
   (org-journal-test-macro
-      (let ((time (current-time)))
+      (let ((time (current-time))
+            (org-journal-start-on-weekday 1)
+            (org-journal-file-type 'daily))
         (should (equal (org-journal--convert-time-to-file-type-time time)
                        time))
         (setq time (encode-time 0 0 0 3 1 2019)
