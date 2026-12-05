@@ -1,0 +1,9 @@
+skip this line as proof that narrowing is happening
+* Monday, 01/01/2024
+:PROPERTIES:
+:CREATED:  20240101
+:END:
+** 01:01 Foo
+foo content
+** 13:13 Bar
+bar content
