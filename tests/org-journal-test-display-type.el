@@ -42,21 +42,23 @@
 ;; provides `org-journal-test-macro', `org-journal-dir-test',
 ;; `org-journal-test--debug' and `org-journal-test--expect'.
 
+;;; Code:
 
 
 ;;; Unit Tests start here
 (ert-deftest org-journal-test-display-type--display-dates-equalp ()
   "Test internal function for proper behavior.
 
-\"daily\" tests that all 3 values are exactly the same. Show that,
-including that invalid days that might be equivalent still return nil.
+\"daily\" tests that the input day, month and year are exactly the same.
+Show that, including that invalid days that might be equivalent still
+return nil.
 
 \"weekly\" is interesting because the date must be converted and is also
 affected by `org-journal-start-on-weekday', so some simple tests are
 performed here but more-exhaustive testing needs its own function.
 
-\"monthly\" tests that month and year are exactly the same. Show that,
-including that the day value is always ignored.
+\"monthly\" tests that the input month and year are exactly the same.
+ Show that, including that the day value is always ignored.
 
 \"yearly\" simply tests that the year is the same. Show that, including
 that other values are always ignored."
@@ -113,7 +115,7 @@ that other values are always ignored."
 
 
 (ert-deftest org-journal-test-display-type--display-dates-equalp--weekly ()
-  "REVISIT: need to create this; and --monthly.
+  "REVISIT: need to create this.
 
 \"weekly\" is interesting: not just because day, month and year
 must be mapped onto a week but also because the start day of the week is
@@ -129,10 +131,7 @@ don't need to exhaustively test all possible values):
  10 11 12 13 14 15 16
  17 18 19 20 21 22 23
  24 25 26 27 28 29 30
- 31
-
-
-"
+ 31"
   t)
 
 (ert-deftest org-journal-test-display-type--display-dates-equalp--invalid-weekday ()
@@ -328,6 +327,18 @@ Empty test cases are covered by other functions."
             (setq test-case-count (1+ test-case-count))))
         (if (> test-case-count 1)
             (message "                  Finished %d test cases:" test-case-count)))))
+
+
+(ert-deftest org-journal-test-display-type--monthly-file ()
+  "REVISIT: Create these tests.
+Use the table in `org-journal-test-display-type--yearly-file'."
+  t)
+
+
+(ert-deftest org-journal-test-display-type--weekly-file ()
+  "REVISIT: Create these tests.
+Use the table in `org-journal-test-display-type--yearly-file'."
+  t)
 
 
 (ert-deftest org-journal-test-display-type--single-entry ()
