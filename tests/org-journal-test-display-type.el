@@ -388,7 +388,7 @@ Empty test cases are covered by other functions."
             (let ((org-journal-file-type (nth 2 tc))
                   (org-journal-display-type (nth 1 tc)))
               ;; go to the correct file/buffer
-              (org-journal-read-or-display-entry (date-to-time "2024-01-01"))
+              (org-journal-read-or-display-entry (encode-time '(0 0 0 1 1 2024)))
               (should (= 53 (point))) ;; safety check: at beginning of entry
               (widen) ;; should be able to see entire file now
               (should (= 1 (point-min)))
@@ -396,7 +396,7 @@ Empty test cases are covered by other functions."
               (should (= 113 (point))) ;; safety check: file is what we expect
 
               (org-journal--narrow-to-display-selection) ;; FUT
-              
+
               (should (= 113 (point))) ;; narrowing doesn't change point
               (should (= 53 (point-min))) ;; narrowed to beginning of entry
               (should (= 163 (point-max))) ;; end of buffer, not actually that interesting
