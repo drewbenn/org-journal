@@ -18,3 +18,8 @@ gen-autoloads:
 
 test:
 	$(EASK) test ert ./tests/*.el
+
+cli-test:
+	$(BATCH) --directory=tests --load=org-journal-test \
+		--eval='(setq ert-batch-backtrace-right-margin 170)' \
+		--eval='(ert-run-tests-batch-and-exit)'
