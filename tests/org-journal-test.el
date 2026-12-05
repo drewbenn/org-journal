@@ -44,7 +44,7 @@
     (delete-directory org-journal-dir-test t))
   ;; Kill leftover buffers from previous failed test
   (dolist (buffer (buffer-list))
-    (when (and (buffer-file-name buffer) (string-match org-journal-dir-test (buffer-file-name buffer)))
+    (when (and (buffer-file-name buffer) (string-match (file-truename org-journal-dir-test) (buffer-file-name buffer)))
       (with-current-buffer buffer
         (set-buffer-modified-p nil)
         (kill-buffer buffer))))
@@ -85,6 +85,46 @@
      (delete-file (concat org-journal-dir-test "-link"))))
 (def-edebug-spec org-journal-test-macro (body))
 
+;; Easy way to enable/disable debugging of test cases inside loops.
+(defcustom org-journal-test--debug-state nil
+  "Enable output from `org-journal-test--debug' when t.")
+(defun org-journal-test--debug (msg)
+  "Print MSG when `org-journal-test--debug-state' enabled.
+
+Easy way to enable/disable debugging of test cases, especially when
+running inside loops. Simply `let' `org-journal-test--debug-state' to t,
+instead of needing to un-comment out message calls."
+  (if org-journal-test--debug-state (message "%s" msg)))
+
+;; Implement `expect' using global variables and a replacement for the
+;; function `message'.
+(defcustom org-journal-test--expect-count 0
+  "Number of times `org-journal-test--expect' was called.")
+(defcustom org-journal-test--expect-msg ""
+  "What arguments `org-journal-test--expect' will expect.")
+(defun org-journal-test--expect (&rest msg)
+  "Expect MSG and increment `org-journal-test--expect-count'.
+
+This is a simple implementation of \"expect\" functionality.
+
+Implement this expect functionality for e.g. `message' like:
+(cl-letf (((symbol-function 'message) 'org-journal-test--expect))
+  (setq org-journal-test--expect-msg \"Expected message string\")
+  (function-under-test-that-calls-message)
+  (should (= 1 org-journal-test--expect-count)))
+
+Before it can be called, be sure to set `org-journal-test--expect-msg'
+to the string you expect to be sent to `message', and reset
+`org-journal-test--expect-count' to `0'.
+
+After it has been called, you can use `should' with the variable
+`org-journal-test--expect-count' to see how many times this function was
+actually called by the function under test."
+  (setq org-journal-test--expect-count (1+ org-journal-test--expect-count))
+  (should (string-equal org-journal-test--expect-msg (car msg))))
+
+
+;;; Unit Tests
 (ert-deftest org-journal-calendar-date-from-file-test ()
   "Should return a list with day/month/year"
   (org-journal-test-macro
@@ -95,7 +135,9 @@
 (ert-deftest org-journal-convert-time-to-file-type-time-test ()
   "Testing"
   (org-journal-test-macro
-      (let ((time (current-time)))
+      (let ((time (current-time))
+            (org-journal-start-on-weekday 1)
+            (org-journal-file-type 'daily))
         (should (equal (org-journal--convert-time-to-file-type-time time)
                        time))
         (setq time (encode-time 0 0 0 3 1 2019)
@@ -394,3 +436,6 @@
                        ;; (format-time-string "   SCHEDULED: <%F %a>\n" )
                        "** TODO Task 2\n"
                        scheduled-string)))))))
+
+;; list other test files to run here:
+(require 'org-journal-test-display-type)
