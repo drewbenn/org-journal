@@ -20,4 +20,6 @@ test:
 	$(EASK) test ert ./tests/*.el
 
 cli-test:
-	$(BATCH) -L tests --load=org-journal-test --eval='(ert-run-tests-batch-and-exit)'
+	$(BATCH) --directory=tests --load=org-journal-test \
+		--eval='(setq ert-batch-backtrace-right-margin 170)' \
+		--eval='(ert-run-tests-batch-and-exit)'

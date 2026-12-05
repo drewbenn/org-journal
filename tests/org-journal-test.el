@@ -87,15 +87,14 @@
 
 ;; Easy way to enable/disable debugging of test cases inside loops.
 (defcustom org-journal-test--debug-state nil
-  "Enable output from `org-journal-test--debug-msg' when t.")
-(defun org-journal-test--debug-msg (msg)
+  "Enable output from `org-journal-test--debug' when t.")
+(defun org-journal-test--debug (msg)
   "Print MSG when `org-journal-test--debug-state' enabled.
 
 Easy way to enable/disable debugging of test cases, especially when
 running inside loops. Simply `let' `org-journal-test--debug-state' to t,
-instead of commenting out tests."
+instead of needing to un-comment out message calls."
   (if org-journal-test--debug-state (message "%s" msg)))
-;(setq ert-batch-backtrace-right-margin 170) ;; wider backtraces
 
 ;; Implement `expect' using global variables and a replacement for the
 ;; function `message'.

@@ -38,16 +38,9 @@
 
 ;; Unit tests for display-type functionality in org-journal.
 
-;;(require 'ert)
-;;(require 'org-journal)
-
 ;; This file should be required by org-journal-display-test.el, which
 ;; provides `org-journal-test-macro', `org-journal-dir-test',
-;; `org-journal-test--debug-msg' and `org-journal-test--expect'.
-
-
-;; REVISIT: make this configurable and/or easier to use?
-(setq ert-batch-backtrace-right-margin 170) ;; wider backtraces
+;; `org-journal-test--debug' and `org-journal-test--expect'.
 
 
 
@@ -106,7 +99,7 @@ that other values are always ignored."
                      (n2 t       ( 5  7 2026) ( 5  7 2026) nil)
                      (n3 other   ( 5  7 2026) ( 5  7 2026) nil))))
         (dolist (tc tests)
-          (org-journal-test--debug-msg (format "Starting test %s:" (nth 0 tc)))
+          (org-journal-test--debug (format "Starting test %s:" (nth 0 tc)))
           (let ((org-journal-display-type (nth 1 tc))
                 ret1 ret2)
             ;; try both orders (shouldn't matter, but easy to check)
@@ -165,12 +158,12 @@ Tries to force errors in:
                               (lambda () (interactive) t)
                               (current-time))))
     (dolist (tc tests-day)
-      (org-journal-test--debug-msg (format "Starting test for day %s:" tc))
+      (org-journal-test--debug (format "Starting test for day %s:" tc))
       (should-error (org-journal--display-dates-equalp tc tc))
       (should-error (org-journal--display-dates-equalp tc day))
       (setq test-case-count (1+ test-case-count)))
     (dolist (tc tests-display-type)
-      (org-journal-test--debug-msg (format "Starting test for start-on-weekday %s:" tc))
+      (org-journal-test--debug (format "Starting test for start-on-weekday %s:" tc))
       (setq org-journal-start-on-weekday tc)
       (should-error (org-journal--display-dates-equalp day day))
       (setq test-case-count (1+ test-case-count)))
@@ -297,7 +290,7 @@ Empty test cases are covered by other functions."
          (file-name-as-directory org-journal-dir-test) nil nil t)
 
         (dolist (tc tests) ;; run each test case in sequence
-          (org-journal-test--debug-msg (format "Starting test %s:" (nth 0 tc)))
+          (org-journal-test--debug (format "Starting test %s:" (nth 0 tc)))
           (when (nth 1 tc) ;; skip a test case by putting nil 2nd
 
             ;; go to start point
@@ -368,7 +361,7 @@ Empty test cases are covered by other functions."
             ;;cases:  id   run disp    file
             (tests '(
                      (dyr4     daily   yearly)
-                     (dwr4     daily   weekly) ;; REVISIT: if this test case is first, things fail
+                     (dwr4     daily   weekly) ;; REVISIT: if this test case is first, things fail: why??
                      (dmr4     daily   monthly)
                      (wmr4     weekly  monthly)
                      (wyr4     weekly  yearly)
@@ -383,7 +376,7 @@ Empty test cases are covered by other functions."
         ;;(message "entries are %s" (org-journal--list-dates))
         ;; REVISIT: fix this test
 ;;         (dolist (tc tests) ;; run each test case in sequence
-;;           (org-journal-test--debug-msg (format "Starting test %s:" (nth 0 tc)))
+;;           (org-journal-test--debug (format "Starting test %s:" (nth 0 tc)))
             
 ;;           (when (nth 1 tc) ;; skip a test case by putting nil 2nd
 ;;             (let ((org-journal-file-type (nth 2 tc))
